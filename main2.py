@@ -32,10 +32,8 @@ class TicTacToe:
 
 
     def undo_move(self, row: int, col: int) -> None:
-        # TODO 1: Reset board[row][col] to ' ' AND toggle self.current_player back!
-        for i in range(0, row):
-            for j in range(0, col):
-                self.board[i][j] = ' '
+        # TODO 1: Reset board[row][col] to ' ' AND toggle self.current_player baself.board[row][col] = ' '
+        self.board[row][col] = ' '
         match self.current_player:
             case 'X':
                 self.current_player = 'O'
@@ -126,10 +124,23 @@ class MinimaxBot:
         # - If is_maximizing: maximize score over all legal moves (remember make_move & undo_move!)
         # - Else: minimize score over all legal moves
         if is_maximizing:
-            
-
-
-
+            best_move = None
+            for move in game.get_legal_moves():
+                curr_score = self._minimax(game, depth, True, ai_mark)
+                game.make_move(move[0], move[1])
+                score = self._minimax(game, depth, True, ai_mark)
+                if score > curr_score:
+                    best_move = move
+            game.make_move(best_move[0], best_move[1])
+        else:
+            best_move = None
+            for move in game.get_legal_moves():
+                curr_score = self._minimax(game, depth, False, ai_mark)
+                game.make_move(move[0], move[1])
+                score = self._minimax(game, depth, False, ai_mark)
+                if score > curr_score:
+                    best_move = move
+            game.make_move(best_move[0], best_move[1])
 
 # ==========================================
 # 3. VIEW & CONTROLLER: Pygame GUI
@@ -206,7 +217,11 @@ class PygameTicTacToe:
                 #   3. not self.game.is_terminal()
                 # Convert event.pos (x, y) into (row, col) using CELL_SIZE (200),
                 # and call self.game.make_move(row, col) if the move is legal!
-
+                if event.type == pygame.MOUSEBUTTONDOWN and active_agent == None and not self.game.is_terminal():
+                    conv_move = (int(event.pos[1]/CELL_SIZE), int(event.pos[0]/CELL_SIZE))
+                    print(self.game.get_legal_moves())
+                    if conv_move in self.game.get_legal_moves():
+                        self.game.make_move(conv_move[0], conv_move[1])
 
             # TODO 5: Handle AI Turn Execution & Profiling
             # Check if active_agent is not None and not self.game.is_terminal():
@@ -217,6 +232,14 @@ class PygameTicTacToe:
             #   4. Calculate elapsed_ms = (time.perf_counter() - start_time) * 1000
             #   5. Call self.game.make_move(*move)
             #   6. Update self.last_status with nodes_visited and elapsed_ms!
+            if active_agent != None and not self.game.is_terminal():
+                self.draw_board()
+                pygame.display.flip()
+                start_time = time.perf_counter()
+                move = active_agent.choose_move(self.game)
+                elapsed_ms = (time.perf_counter() - start_time) * 1000
+                self.game.make_move(*move)
+                self.last_status = f"Nodes Visited: {active_agent.nodes_visited}, Elapsed Time: {elapsed_ms}"
 
 
             # Update Window Caption
@@ -230,6 +253,7 @@ class PygameTicTacToe:
 
             self.draw_board()
             pygame.display.flip()
+            pygame.time.wait(300)
             self.clock.tick(60)
 
 
@@ -237,9 +261,9 @@ class PygameTicTacToe:
 
 if __name__ == "__main__":
     # Mode A: Human (X) vs. Unbeatable AI (O)
-    app = PygameTicTacToe(player_x=None, player_o=MinimaxBot())
+    #app = PygameTicTacToe(player_x=None, player_o=MinimaxBot())
    
     # Mode B: Watch AI (X) vs. RandomBot (O)
-    # app = PygameTicTacToe(player_x=MinimaxBot(), player_o=RandomBot())
+    app = PygameTicTacToe(player_x=MinimaxBot(), player_o=RandomBot())
    
     app.run()
